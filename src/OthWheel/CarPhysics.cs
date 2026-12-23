@@ -14,8 +14,8 @@ public enum ClutchMode { Real, TorqueConverter }
 public enum ClutchBite { Sharp, Smooth }
 
 // Changes to the local car's physics (VPP) that the game's input can't express:
-//  - Real neutral: the game reads SelectedManualGear = 0 as "no change", so with the H-shifter in neutral the
-//    game keeps writing the held gear to the data bus. A postfix on the game's ApplyVehicleInput overwrites the
+//  - Real neutral: the game's shift buttons go from reverse straight to 1st, so with the H-shifter in neutral the
+//    game keeps writing the last gear to the data bus. A postfix on the game's ApplyVehicleInput overwrites the
 //    bus gear with 0 (VPP's neutral). Only works where this PC simulates the car (solo, host); elsewhere the
 //    shifter's clutch-held neutral still applies.
 //  - Real clutch + stalling (only once a clutch pedal was pressed this session). The cars ship with a

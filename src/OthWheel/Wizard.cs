@@ -633,13 +633,6 @@ internal static class Wizard
         if (skip) { AfterFfb(now); return; }
         if (digit != 1) return;
 
-        // The game's DirectInput library holds the wheel exclusively; it can only be released once the
-        // game has fully set it up, i.e. once you're in a car.
-        if (!dev.ForceFeedbackRunning && !DirectInputLate.TryReleaseNow())
-        {
-            _ffbProblem = "Get into your car first (in the menus the game still holds the wheel), then press 1 again.";
-            return;
-        }
         if (!dev.ForceFeedbackRunning)
         {
             Devices.StopForceFeedback();

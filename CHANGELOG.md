@@ -6,6 +6,16 @@ Version numbers: MINOR (1.X) = new feature, PATCH (1.0.X) = fixes.
 
 - 1.1.0 (rest): "VR recenter" wheel-button action (for OTH VR)
 
+## 1.2.1 (2026-12-23)
+
+- Works with the game's Winter Update (hotfix 26.12.22) again: the game crashed about 3 seconds after getting into a car.
+  The update removed the game's own DirectInput library, which the mod still tried to switch off.
+- H-shifter: the update also removed the input that put the car straight into a gear. The mod now gets there with the
+  game's shift up / down, one gear at a time.
+- Wheels the game now recognises by itself: the mod still takes over steering and pedals.
+- Settings removed, because what they changed is gone from the game: `[ForceFeedback] Jolt` (the mod's own crash jolt
+  stays) and `[Buttons] ReplaceGameWheelButtons`.
+
 ## 1.2.0 (2026-11-19)
 
 - Update notice: when a newer version is out, a message in the game's menu (main menu or pause menu) says so once,

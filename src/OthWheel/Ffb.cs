@@ -16,9 +16,7 @@ namespace OthWheel;
 public enum FfbProfile { Soft, Normal, Realistic, Heavy, Custom }
 
 // Physics force feedback, computed every frame from VPP's tyre state and sent through our own
-// DirectInput client (DInput) to the wheel setup's force feedback device. The game's own DirectInput
-// library is NOT used for output: its old DirectInputForceFeedback.dll sends garbage constant-force
-// values (dangling pointer bug). The game's wall-jolt values are still read from it and added on top.
+// DirectInput client (DInput) to the wheel setup's force feedback device.
 //
 // Direction and strength per wheel come from the setup (Ffb.Direction is measured by the wizard;
 // Strength evens out weak and strong wheels).
@@ -43,12 +41,12 @@ internal static class Ffb
 
     public static ConfigEntry<bool> Enabled, Invert;
     public static ConfigEntry<FfbProfile> Profile;
-    public static ConfigEntry<float> StrengthTrim, Jolt;
+    public static ConfigEntry<float> StrengthTrim;
     static ConfigEntry<float> Strength, SteeringWeight, LightWhenSliding, Bumps, LockStop, LowSpeedCentering, Damper, LowSpeedDamper, Smoothing, Impacts;
     static ConfigEntry<string> Layout;
 
     // Diagnostics for the status log.
-    public static float Aligning, BumpForce, LockForce, Centering, ImpactForce, GrindForce, Total, GamePulse;
+    public static float Aligning, BumpForce, LockForce, Centering, ImpactForce, GrindForce, Total;
     public static int Output, DamperOut, SatSignVotes, BadValues;
     public static string State = "idle";
 
@@ -70,7 +68,6 @@ internal static class Ffb
         StrengthTrim = cfg.Bind(s, "StrengthTrim", 1.0f, "Multiplies the strength of any profile (0.8 = 20% weaker).");
         Invert = cfg.Bind(s, "Invert", false,
             "Flip all forces on top of the direction measured by the setup wizard. Only needed if the end stop pushes the wheel FURTHER into full lock.");
-        Jolt = cfg.Bind(s, "Jolt", 1.0f, "Strength of the game's own crash jolt (0 = off).");
         Layout = cfg.Bind(s, "TyreForceLayout", "auto",
             "Learned automatically in the first corners and saved here (x-normal, x-reversed, y-normal, y-reversed). Set back to auto to re-learn.");
 
@@ -221,10 +218,8 @@ internal static class Ffb
             return;
         }
 
-        // Take the wheel over from the game's DirectInput library, then open it exclusively.
         if (!Ready)
         {
-            if (!DirectInputLate.ReleasedFromGame) { State = "waiting to take over the wheel"; return; }
             if (now < _nextOpen) return;
             _nextOpen = now + 2f;
             if (!Devices.StartForceFeedback(out string why)) { State = "opening: " + why; return; }
@@ -262,11 +257,7 @@ internal static class Ffb
 
         float strength = Mathf.Clamp01(tune.Strength * Mathf.Max(0f, StrengthTrim.Value) * Mathf.Clamp(setup.Ffb.Strength, 0.1f, 5f));
 
-        // The game's crash jolt, already in DirectInput units (sign as the game chose it),
-        // scaled with the profile so it is gentler on Soft and stronger on Heavy.
-        GamePulse = Finite(DirectInputLate.ReadGameJolt(now) * Jolt.Value * strength / Realistic.Strength);
-        // Our own crash jolt from sudden deceleration, used when the game sends none.
-        ImpactForce = GamePulse != 0f ? 0f : ImpactJolt(vehicle, rb, now, dt, tune.Impacts);
+        ImpactForce = ImpactJolt(vehicle, rb, now, dt, tune.Impacts);
 
         // Clutch-required shifting: a gear that grinds rattles the wheel.
         GrindForce = Shifter.GrindForce(now);
@@ -274,7 +265,7 @@ internal static class Ffb
         Total = Mathf.Clamp(Finite(Aligning + BumpForce + Centering + LockForce + ImpactForce + GrindForce), -1f, 1f);
         // Direction measured for this wheel (R3: Direction = -1).
         float sign = setup.Ffb.Direction * (Invert.Value ? -1f : 1f);
-        Output = Mathf.Clamp(Mathf.RoundToInt(Finite(Total * strength * 10000f * sign + GamePulse)), -10000, 10000);
+        Output = Mathf.Clamp(Mathf.RoundToInt(Finite(Total * strength * 10000f * sign)), -10000, 10000);
         DamperOut = Mathf.Clamp(Mathf.RoundToInt(Finite((tune.Damper + tune.LowSpeedDamper * (1f - fade)) * strength * 10000f)), 0, 10000);
         Send(Output, DamperOut);
     }

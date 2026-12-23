@@ -40,7 +40,7 @@ internal static class Buttons
 
     static readonly List<Action> _actions = new();
     static Action _ok, _back, _map;
-    public static ConfigEntry<bool> Enabled, ShowButtonNumbers, ReplaceGameWheelButtons, CameraInvertX, CameraInvertY, QuickMenuOnMapHold;
+    public static ConfigEntry<bool> Enabled, ShowButtonNumbers, CameraInvertX, CameraInvertY, QuickMenuOnMapHold;
     // Keys for the OK / back buttons (A / B by default) outside driving, per screen ([MenuKeys]).
     static ConfigEntry<string> _menuOkKeys, _menuBackKeys, _photoOkKeys, _mapOkKeys, _musicOkKeys, _prevTabKeys, _nextTabKeys;
     static ushort[] _menuOk = Array.Empty<ushort>(), _menuBack = Array.Empty<ushort>(), _photoOk = Array.Empty<ushort>(),
@@ -76,8 +76,6 @@ internal static class Buttons
             "Show the pressed wheel button and its action in the top-left corner for 3 seconds (handy to check your buttons work). F8 in game switches it (see ShowButtonNumbersKey).");
         DisplayToggleKey = cfg.Bind("Buttons", "ShowButtonNumbersKey", "F8",
             "Keyboard key that switches the on-screen button display (ShowButtonNumbers) on and off. Empty = no key.");
-        ReplaceGameWheelButtons = cfg.Bind("Buttons", "ReplaceGameWheelButtons", true,
-            "Turn off the game's own (partial) wheel button handling so buttons don't fire twice.");
         CameraSpeed = cfg.Bind("Buttons", "CameraSpeed", 900f, "How fast the camera buttons turn the camera (simulated mouse pixels per second).");
         // Both inverted by default: the plain mouse directions felt backwards on the D-pad in testing.
         CameraInvertX = cfg.Bind("Buttons", "CameraInvertX", true, "Swap camera left/right.");

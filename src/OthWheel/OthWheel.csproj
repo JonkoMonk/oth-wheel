@@ -27,8 +27,7 @@
     <Reference Include="$(BepInExCore)\Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="$(BepInExCore)\Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="$(BepInExCore)\0Harmony.dll" Private="false" />
-    <!-- Same alias trick as the probe: UnityDirectInput's namespace clashes with a game class. -->
+    <!-- UnityDirectInput: gone from the game, but the mod loader keeps its old copy around after an update. -->
     <Reference Include="$(Interop)\*.dll" Exclude="$(Interop)\UnityDirectInput.Runtime.dll" Private="false" />
-    <Reference Include="$(Interop)\UnityDirectInput.Runtime.dll" Aliases="udi" Private="false" />
   </ItemGroup>
 </Project>

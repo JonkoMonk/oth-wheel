@@ -17,10 +17,11 @@ namespace OthWheel;
 // at the point where the game has just filled it from keyboard/controller. Because this is
 // the data Fusion sends to the host, co-op sees the same input as the local car.
 //
-// Three write points, all idempotent (same result no matter how many run):
+// Four write points, all idempotent (same result no matter how many run):
 //  1. prefix  VehicleInput.UpdateHandbrakeInput(ref data): before the auto-handbrake looks at throttle/brake
 //  2. postfix VehicleInput.GetInputFromKeyboardOrController(input): through the input buffer pointer
-//  3. postfix VehicleInput.OnInput(runner, input): last word, in case the game re-sets the buffer afterwards
+//  3. postfix VehicleInput.GetInputFromWheel(input): the game calls this instead of 2 when it recognises the wheel itself
+//  4. postfix VehicleInput.OnInput(runner, input): last word, in case the game re-sets the buffer afterwards
 internal static unsafe class InputHooks
 {
     // Set when the game produced driving input this tick, so we never drive the car while the
@@ -34,20 +35,15 @@ internal static unsafe class InputHooks
     public static float LastTickTime = -100f;
     public static float GameSteer, GameThrottle, GameBrake;
     public static float SentSteer, SentThrottle, SentBrake, SentClutch;
-    public static long Ticks, HandbrakeHits, KbdHits, OnInputHits;
+    public static long Ticks, HandbrakeHits, KbdHits, GameWheelHits, OnInputHits;
 
     public static void Install(HarmonyLib.Harmony h)
     {
         Patch(h, typeof(VehicleInput), "UpdateHandbrakeInput", prefix: nameof(BeforeHandbrake));
         Patch(h, typeof(VehicleInput), "GetInputFromKeyboardOrController", postfix: nameof(AfterKeyboardOrController));
+        Patch(h, typeof(VehicleInput), "GetInputFromWheel", postfix: nameof(AfterGameWheel));
         Patch(h, typeof(VehicleInput), "Fusion_INetworkRunnerCallbacks_OnInput", postfix: nameof(AfterOnInput));
-        Patch(h, typeof(VehicleInput), "UpdateDirectInputReliableButtons", prefix: nameof(BeforeGameWheelButtons));
     }
-
-    // The game maps a few wheel buttons itself (e.g. X = Hi/Lo). Our button map replaces that,
-    // otherwise those buttons would fire twice.
-    public static bool BeforeGameWheelButtons() =>
-        !(Buttons.Enabled.Value && Buttons.ReplaceGameWheelButtons.Value && Settings.Enabled.Value);
 
     static void Patch(HarmonyLib.Harmony h, Type t, string name, string prefix = null, string postfix = null)
     {
@@ -88,6 +84,17 @@ internal static unsafe class InputHooks
         catch (Exception e) { Plugin.ErrorOnce("keyboard/controller hook", e); }
     }
 
+    public static void AfterGameWheel(VehicleInput __instance, NetworkInput input)
+    {
+        try
+        {
+            if (!BeginTick(__instance)) return;
+            GameWheelHits++;
+            ApplyToBuffer(input, replaceGameAxes: true);
+        }
+        catch (Exception e) { Plugin.ErrorOnce("game wheel hook", e); }
+    }
+
     public static void AfterOnInput(VehicleInput __instance, NetworkInput input)
     {
         try
@@ -122,7 +129,7 @@ internal static unsafe class InputHooks
     static int _lastFrame = -1;
     static bool _firstWriteThisTick;
 
-    static void ApplyToBuffer(NetworkInput input)
+    static void ApplyToBuffer(NetworkInput input, bool replaceGameAxes = false)
     {
         if (!Wheel.Connected || Wizard.IsOpen || !input.IsValid) return;
         int key = input.TypeKey;
@@ -142,12 +149,15 @@ internal static unsafe class InputHooks
         }
         var p = (NetworkInputData*)input.Data;
         if (p == null) return;
+        // The game read the same wheel with its own calibration: merging that in would count every pedal twice.
+        if (replaceGameAxes) p->Steering = p->Throttle = p->Brake = p->Clutch = 0f;
         ApplyTo(ref *p);
     }
 
     static void ApplyTo(ref NetworkInputData d)
     {
-        if (_firstWriteThisTick)
+        bool newTick = _firstWriteThisTick;
+        if (newTick)
         {
             _firstWriteThisTick = false;
             GameSteer = d.Steering; GameThrottle = d.Throttle; GameBrake = d.Brake;
@@ -160,8 +170,8 @@ internal static unsafe class InputHooks
         d.Brake = Math.Max(d.Brake, Wheel.Brake);
         d.Clutch = Math.Max(d.Clutch, Wheel.Clutch);
 
-        Shifter.Apply(ref d);
-        GearProbe.Apply(ref d);
+        Shifter.Apply(ref d, newTick);
+        GearProbe.Apply(ref d, newTick);
         SentSteer = d.Steering; SentThrottle = d.Throttle; SentBrake = d.Brake; SentClutch = d.Clutch;
     }
 }

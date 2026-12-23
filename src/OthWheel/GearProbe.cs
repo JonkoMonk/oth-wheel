@@ -10,8 +10,8 @@ using VehiclePhysics;
 namespace OthWheel;
 
 // Research for shifter support (PLAN-shifter.md, step 0). Debug only.
-// - Logs every gear-related change: what the game sends (NetworkInputData.SelectedManualGear), the
-//   networked value, the data bus (input gear / gearbox gear, mode, shifting) and the car's gearbox
+// - Logs every gear-related change: the shift buttons the game sends and we send, the
+//   car's networked gear, the data bus (input gear / gearbox gear, mode, shifting) and the car's gearbox
 //   setup (type, number of forward/reverse ratios).
 // - With [Debug] GearTestKeys = true: number keys put the car straight into a gear, as an H-shifter
 //   would (1-8, 0 = neutral, 9 = reverse -1, minus = back to normal shifting).
@@ -20,7 +20,9 @@ internal static class GearProbe
     public static ConfigEntry<bool> TestKeys;
 
     static int? _forced;
-    static int _game, _sent;
+    static GearPress _game, _sent;
+    static readonly GearStepper _stepper = new();
+    static GearPress _press;
     static string _last, _lastCar;
     static float _nextCheck;
     static VehicleInput _of;
@@ -39,22 +41,35 @@ internal static class GearProbe
     }
 
     // From InputHooks.ApplyTo, for every input write.
-    public static void Apply(ref NetworkInputData d)
+    public static void Apply(ref NetworkInputData d, bool newTick)
     {
-        _game = d.SelectedManualGear;
-        _gameFlags = (int)d.InputFlags;
+        if (newTick)
+        {
+            _game = Pressed(d);
+            _gameFlags = (int)d.InputFlags;
+        }
         if (_forced.HasValue)
         {
-            d.SelectedManualGear = _forced.Value;
-            // Test 2: the game ignored SelectedManualGear with its normal flags. Its own DirectInput code
-            // supports H-shifters, so the field is probably only used for input marked as coming from a
-            // DirectInput device.
-            d.InputFlags |= NetworkInputData.InputFlagsEnum.InputSource_DirectInputDevice;
+            if (newTick)
+            {
+                int carGear = SelectedGear() ?? _forced.Value;
+                _press = _stepper.Next(carGear, _neutral ? carGear : _forced.Value, Time.unscaledTime);
+            }
+            Shifter.WriteGear(ref d, _press);
             if (_neutral) d.Clutch = 1f;
         }
-        else _neutral = false;
-        _sent = d.SelectedManualGear;
+        else { _neutral = false; _stepper.Reset(); }
+        _sent = Pressed(d);
         _sentFlags = (int)d.InputFlags;
+    }
+
+    static GearPress Pressed(NetworkInputData d) =>
+        d.Buttons.IsSet((int)NetworkInputData.VehicleButtons.GearUp) ? GearPress.Up :
+        d.Buttons.IsSet((int)NetworkInputData.VehicleButtons.GearDown) ? GearPress.Down : GearPress.None;
+
+    static int? SelectedGear()
+    {
+        try { return _std?.SelectedManualGear; } catch { return null; }
     }
 
     static int _gameFlags, _sentFlags;
@@ -87,7 +102,7 @@ internal static class GearProbe
             bool down = Win32.IsKeyDown(vk);
             if (down && !_wasDown[i])
             {
-                // Test 3: 0 isn't neutral for the game (it means "no change"), so neutral = keep the gear,
+                // The shift buttons skip neutral (reverse goes straight to 1st), so neutral = keep the gear,
                 // clutch fully pressed. Needs a gear to hold: the current one if nothing is forced yet.
                 _neutral = i == 0;
                 if (i == 0) _forced ??= CurrentGear();

@@ -26,8 +26,7 @@
     <Reference Include="$(MelonDir)\net6\0Harmony.dll" Private="false" />
     <Reference Include="$(MelonDir)\net6\Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="$(MelonDir)\net6\Il2CppInterop.Common.dll" Private="false" />
-    <!-- Same alias trick as the BepInEx build: UnityDirectInput's namespace clashes with a game class. -->
+    <!-- UnityDirectInput: gone from the game, but the mod loader keeps its old copy around after an update. -->
     <Reference Include="$(MelonDir)\Il2CppAssemblies\*.dll" Exclude="$(MelonDir)\Il2CppAssemblies\UnityDirectInput.Runtime.dll" Private="false" />
-    <Reference Include="$(MelonDir)\Il2CppAssemblies\UnityDirectInput.Runtime.dll" Aliases="udi" Private="false" />
   </ItemGroup>
 </Project>

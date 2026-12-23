@@ -7,13 +7,12 @@ namespace OthWheel;
 // All connected game controllers, read every frame through our own DirectInput client, and the
 // active wheel setup (profile) mapped onto them.
 //
-// Input is read non-exclusively, which works even while the game's own DirectInput library holds
-// the wheel. Only the force feedback device is switched to exclusive, once the game has let go
-// of it (DirectInputLate).
+// Input is read non-exclusively, so the game and other programs can read the wheel too. Only the force
+// feedback device is switched to exclusive.
 internal static class Devices
 {
-    // Our DirectInput starts a few seconds after launch, after the game's own library has
-    // attached its devices (touching DirectInput during that phase is asking for trouble).
+    // Our DirectInput starts a few seconds after launch, after the game has attached its own devices
+    // (touching DirectInput during that phase is asking for trouble).
     const float StartDelay = 5f;
 
     public static List<DInput.DeviceInfo> Connected { get; private set; } = new();

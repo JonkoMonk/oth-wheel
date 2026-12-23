@@ -394,21 +394,43 @@ internal static class Shifter
 
     // --- into the game's input ----------------------------------------------------------------------
 
-    // From InputHooks.ApplyTo. Research (PLAN-shifter.md step 0): with the DirectInputDevice flag the game
-    // takes SelectedManualGear as the gear (0 = no change, so neutral = hold the gear + clutch fully pressed).
-    public static void Apply(ref NetworkInputData d)
+    static readonly GearStepper _stepper = new();
+    static GearPress _press;
+
+    // From InputHooks.ApplyTo, for every input write; newTick = the first write of a tick.
+    public static void Apply(ref NetworkInputData d, bool newTick)
     {
-        if (!Engaged) return;
-        d.InputFlags |= NetworkInputData.InputFlagsEnum.InputSource_DirectInputDevice;
+        if (!Engaged) { _stepper.Reset(); return; }
         // Recomputed every tick, so getting into a car with fewer gears applies at once.
         if (_inGear != 0) Gear = GameGear(_inGear);
         if (Gear == 0) Gear = 1;
-        // Neutral sends 0 ("no change"): the game then leaves the gearbox where CarPhysics put it (neutral).
-        // Sending the held gear made the car flick back into it for a tick or two after leaving neutral, because
-        // those older inputs were still being applied. Without CarPhysics (co-op guest) 0 keeps the last gear,
-        // and the held clutch below makes that neutral.
-        d.SelectedManualGear = _inGear == 0 ? 0 : Gear;
-        if (_inGear == 0) d.Clutch = 1f;
+        bool neutral = _inGear == 0;
+        if (newTick)
+        {
+            // In neutral the game keeps its last gear and CarPhysics puts the gearbox itself in neutral. Without
+            // CarPhysics (co-op guest) the held clutch below makes that neutral.
+            int carGear = CarGear() ?? Gear;
+            _press = _stepper.Next(carGear, neutral ? carGear : Gear, Time.unscaledTime);
+        }
+        WriteGear(ref d, _press);
+        if (neutral) d.Clutch = 1f;
+    }
+
+    public static void WriteGear(ref NetworkInputData d, GearPress press)
+    {
+        // The game picks the gears itself unless the input says the player has a separate throttle and brake.
+        d.InputFlags &= ~NetworkInputData.InputFlagsEnum.ThrottleAndBrakeBehaviour_AutoForwardAndReverse;
+        d.InputFlags |= NetworkInputData.InputFlagsEnum.ThrottleAndBrakeBehaviour_ThrottleAndBrake2Buttons;
+        // Paddle shifts would move the car out of the lever's gear, so both buttons are always overwritten.
+        d.Buttons.Set((int)NetworkInputData.VehicleButtons.GearUp, press == GearPress.Up);
+        d.Buttons.Set((int)NetworkInputData.VehicleButtons.GearDown, press == GearPress.Down);
+    }
+
+    // The gear the game has selected for the local car (null = the car is still spawning).
+    static int? CarGear()
+    {
+        CarGears();   // follows the player into another car
+        try { return _std?.SelectedManualGear; } catch { return null; }
     }
 
     // Lever slot -> game gear: reverse stays reverse; slots above the car's top gear give the top gear.

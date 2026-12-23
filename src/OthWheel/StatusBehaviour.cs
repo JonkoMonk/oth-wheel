@@ -20,12 +20,12 @@ public class StatusBehaviour : MonoBehaviour
     float _nextReload, _nextLog, _nextHeartbeat;
     // "Wheel mod active" message the first time the player is in a car (startup is a loading screen, easy to miss),
     // so a new user can see the mod is installed, found the wheel and has force feedback.
-    // Shown 4 s after the car appears: the mod takes the wheel over for force feedback 3 s after the car.
+    // Shown 4 s after the car appears, when force feedback has had time to connect.
     const float BannerDelay = 4f, BannerFor = 10f;
     float _bannerFrom = -1f;
     string _banner;
     bool? _settingsHint;   // decided once, with the banner: this start line carries the one-time settings hint
-    long _lastTicks, _lastHb, _lastKbd, _lastOnInput;
+    long _lastTicks, _lastHb, _lastKbd, _lastGameWheel, _lastOnInput;
     string _lastLine;
 
     void Update()
@@ -51,7 +51,6 @@ public class StatusBehaviour : MonoBehaviour
             Shifter.Update(now);
             CarPhysics.Update(now);
             Buttons.CheckDisplayToggleKey(now);
-            DirectInputLate.Update(now);
             Ffb.Update(now);
             GearProbe.Update(now);
             UpdateNotice.Update();
@@ -66,7 +65,7 @@ public class StatusBehaviour : MonoBehaviour
 
     void LogStatus(float now)
     {
-        long t = InputHooks.Ticks, hb = InputHooks.HandbrakeHits, kb = InputHooks.KbdHits, oi = InputHooks.OnInputHits;
+        long t = InputHooks.Ticks, hb = InputHooks.HandbrakeHits, kb = InputHooks.KbdHits, gw = InputHooks.GameWheelHits, oi = InputHooks.OnInputHits;
         string bus = CarBus();
         var ffbDev = Devices.FfbDevice;
         // Rounded, so tiny sensor noise doesn't produce a new line every second.
@@ -75,14 +74,14 @@ public class StatusBehaviour : MonoBehaviour
                       $"game steer={InputHooks.GameSteer:0.00} thr={InputHooks.GameThrottle:0.00} brk={InputHooks.GameBrake:0.00} | " +
                       $"sent steer={InputHooks.SentSteer:0.00} thr={InputHooks.SentThrottle:0.00} brk={InputHooks.SentBrake:0.00} clu={InputHooks.SentClutch:0.00} | {bus} | " +
                       $"ffb {Ffb.State} out={Ffb.Output / 100 * 100} damper={Ffb.DamperOut / 100 * 100} align={Ffb.Aligning:0.00} bump={Ffb.BumpForce:0.00} " +
-                      $"lock={Ffb.LockForce:0.00} center={Ffb.Centering:0.00} impact={Ffb.ImpactForce:0.00} gameJolt={Ffb.GamePulse:0} " +
+                      $"lock={Ffb.LockForce:0.00} center={Ffb.Centering:0.00} impact={Ffb.ImpactForce:0.00} " +
                       $"profile={Ffb.Profile.Value} tyres={Ffb.LearnStatus} bad={Ffb.BadValues} dev='{ffbDev?.Status ?? "none"}' | {Devices.Status}";
         bool heartbeat = now >= _nextHeartbeat;
         if (line == _lastLine && !heartbeat) return;
         if (heartbeat) _nextHeartbeat = now + 10f;
         _lastLine = line;
-        Plugin.Info($"t={now:0.0} {line} | ticks +{t - _lastTicks} hooks hb+{hb - _lastHb} kbd+{kb - _lastKbd} onInput+{oi - _lastOnInput}");
-        _lastTicks = t; _lastHb = hb; _lastKbd = kb; _lastOnInput = oi;
+        Plugin.Info($"t={now:0.0} {line} | ticks +{t - _lastTicks} hooks hb+{hb - _lastHb} kbd+{kb - _lastKbd} gameWheel+{gw - _lastGameWheel} onInput+{oi - _lastOnInput}");
+        _lastTicks = t; _lastHb = hb; _lastKbd = kb; _lastGameWheel = gw; _lastOnInput = oi;
     }
 
     // Leave the wheel slack and free for other programs when the game closes.
