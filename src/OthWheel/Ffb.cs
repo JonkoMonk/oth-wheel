@@ -81,7 +81,7 @@ internal static class Ffb
         Damper = cfg.Bind(c, "Damper", Realistic.Damper, "Damping at speed (calms the wheel). Pit House adds its own damper on top.");
         LowSpeedDamper = cfg.Bind(c, "LowSpeedDamper", Realistic.LowSpeedDamper, "Extra heaviness when standing still or crawling.");
         Smoothing = cfg.Bind(c, "Smoothing", Realistic.Smoothing, "Seconds of smoothing on the steering weight. 0 = raw.");
-        Impacts = cfg.Bind(c, "Impacts", Realistic.Impacts, "Crash kick from the car's sudden deceleration, used when the game sends no jolt (0 = off).");
+        Impacts = cfg.Bind(c, "Impacts", Realistic.Impacts, "Crash kick from the car's sudden deceleration (0 = off).");
         ApplyLayout();
     }
 

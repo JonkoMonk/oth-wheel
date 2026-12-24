@@ -476,7 +476,8 @@ function Install-Mod {
     else { $result = Install-ForMelonLoader $game $hasMelon $wheel }
     $cars = if ($cockpit) { Install-Cockpit $game $hasBep } else { 0 }
 
-    $diResult = if ($wheel) { Enable-GameDirectInput } else { 'not needed (no wheel mod)' }
+    # Since the game's Winter Update (December 2026) that setting no longer exists in the game, so it is left alone.
+    $diResult = 'not needed (the game no longer has this setting)'
     # Keep what an earlier install put there (e.g. the wheel mod when only the cockpit is added now).
     $before = Read-InstallLog $result.Log
     $wheelInstalled = $wheel -or ($before['Wheel mod installed'] -eq 'True') -or ($before.Count -gt 0 -and -not $before.ContainsKey('Wheel mod installed'))

@@ -58,11 +58,6 @@ and ones in the other loader's folder), or delete the files and
 folders listed above, for both loaders.
 @wheel
 
-Install.bat also switches on one hidden game setting
-(DIRECT_INPUT_DEVICES_SUPPORT_ENABLED in the game's settings file).
-The wheel mod was only tested with it on. If something doesn't work
-after a manual install, run Install.bat once.
-
 Don't install another wheel mod (e.g. TrailWheel) at the same time:
 two wheel mods fight over the wheel.
 @end

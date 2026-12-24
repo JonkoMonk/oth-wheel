@@ -25,6 +25,7 @@ public static class Plugin
         Settings.Bind(new ConfigFile(ModPaths.SettingsFile));
         Copies.Scan(ModPaths.GameDir, ModPaths.DllPath);
         InputHooks.Install(harmony);
+        GameWheel.Install(harmony);
         CarPhysics.Install(harmony);
         Buttons.InstallZoomHook(harmony);
         SmartCamera.Install(harmony);

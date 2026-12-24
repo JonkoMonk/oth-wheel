@@ -6,13 +6,16 @@ Version numbers: MINOR (1.X) = new feature, PATCH (1.0.X) = fixes.
 
 - 1.1.0 (rest): "VR recenter" wheel-button action (for OTH VR)
 
-## 1.2.1 (2026-12-23)
+## 1.2.1 (2026-12-24)
 
 - Works with the game's Winter Update (hotfix 26.12.22) again: the game crashed about 3 seconds after getting into a car.
   The update removed the game's own DirectInput library, which the mod still tried to switch off.
 - H-shifter: the update also removed the input that put the car straight into a gear. The mod now gets there with the
   game's shift up / down, one gear at a time.
-- Wheels the game now recognises by itself: the mod still takes over steering and pedals.
+- The game has wheel input of its own since this update. While the mod has a setup for your wheel, it switches the
+  game's wheel input off for that wheel, so buttons and pedals don't act twice (F3 > Steering & pedals > "Game reads the
+  wheel too", or `[General] GameReadsWheel`). Without a setup the game's own wheel input stays as it is.
+- Installer: no longer switches on the hidden game setting for the old wheel code; the game dropped it.
 - Settings removed, because what they changed is gone from the game: `[ForceFeedback] Jolt` (the mod's own crash jolt
   stays) and `[Buttons] ReplaceGameWheelButtons`.
 

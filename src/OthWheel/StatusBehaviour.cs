@@ -43,6 +43,7 @@ public class StatusBehaviour : MonoBehaviour
             // driving input hooks.
             Devices.Update(now);
             Wheel.Update();
+            GameWheel.Update(now);
             CockpitLink.Update();
             Wizard.Update(now);
             Menu.Update(now);
@@ -75,7 +76,7 @@ public class StatusBehaviour : MonoBehaviour
                       $"sent steer={InputHooks.SentSteer:0.00} thr={InputHooks.SentThrottle:0.00} brk={InputHooks.SentBrake:0.00} clu={InputHooks.SentClutch:0.00} | {bus} | " +
                       $"ffb {Ffb.State} out={Ffb.Output / 100 * 100} damper={Ffb.DamperOut / 100 * 100} align={Ffb.Aligning:0.00} bump={Ffb.BumpForce:0.00} " +
                       $"lock={Ffb.LockForce:0.00} center={Ffb.Centering:0.00} impact={Ffb.ImpactForce:0.00} " +
-                      $"profile={Ffb.Profile.Value} tyres={Ffb.LearnStatus} bad={Ffb.BadValues} dev='{ffbDev?.Status ?? "none"}' | {Devices.Status}";
+                      $"profile={Ffb.Profile.Value} tyres={Ffb.LearnStatus} bad={Ffb.BadValues} dev='{ffbDev?.Status ?? "none"}' | {Devices.Status} | game wheel={GameWheel.MainWheelName()}";
         bool heartbeat = now >= _nextHeartbeat;
         if (line == _lastLine && !heartbeat) return;
         if (heartbeat) _nextHeartbeat = now + 10f;

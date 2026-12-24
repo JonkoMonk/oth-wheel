@@ -88,8 +88,11 @@ internal static unsafe class InputHooks
     {
         try
         {
-            if (!BeginTick(__instance)) return;
+            bool apply = BeginTick(__instance);
             GameWheelHits++;
+            // The setup wizard is open: the game still read the wheel with its own bindings, and turning the
+            // wheel or pressing pedals for the wizard must not drive the car.
+            if (!apply) { if (Wizard.IsOpen && Settings.Enabled.Value && __instance.HasInputAuthority) ClearGameAxes(input); return; }
             ApplyToBuffer(input, replaceGameAxes: true);
         }
         catch (Exception e) { Plugin.ErrorOnce("game wheel hook", e); }
@@ -128,6 +131,14 @@ internal static unsafe class InputHooks
 
     static int _lastFrame = -1;
     static bool _firstWriteThisTick;
+
+    static void ClearGameAxes(NetworkInput input)
+    {
+        if (!input.IsValid || input.Type?.FullName != "NetworkInputData" || input.WordCount * 4 < sizeof(NetworkInputData)) return;
+        var p = (NetworkInputData*)input.Data;
+        if (p == null) return;
+        p->Steering = p->Throttle = p->Brake = p->Clutch = 0f;
+    }
 
     static void ApplyToBuffer(NetworkInput input, bool replaceGameAxes = false)
     {

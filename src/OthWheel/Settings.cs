@@ -74,6 +74,7 @@ internal static class Settings
 
         LogInterval = cfg.Bind("Debug", "LogIntervalSeconds", 1.0f, "How often wheel values are written to the mod loader's log (0 = never).");
 
+        GameWheel.Bind(cfg);
         Ffb.Bind(cfg);
         Buttons.Bind(cfg);
         Shifter.Bind(cfg);

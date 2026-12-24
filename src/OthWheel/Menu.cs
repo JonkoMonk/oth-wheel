@@ -224,6 +224,7 @@ internal static class Menu
                 list.Add(Num("Steering linearity", Settings.SteerLinearity, 0.5f, 3f, 0.1f, v => $"{v:0.0}", "1.0 = linear. Higher = calmer around center, faster near full lock."));
                 list.Add(Num("Steering deadzone", Settings.SteerDeadzone, 0f, 0.2f, 0.005f, Pct, "Small zone around center that counts as straight."));
                 list.Add(Bool("Invert steering", Settings.SteerInvert, "Swap left and right."));
+                list.Add(Bool("Game reads the wheel too", GameWheel.GameReadsWheel, "Since the Winter Update the game has wheel input of its own. Off = the mod switches it off for your wheel, so buttons and pedals don't act twice. On = both read the wheel."));
                 list.Add(Num("Throttle deadzone", Settings.ThrottleDeadzone, 0f, 0.3f, 0.01f, Pct, "Pedal travel ignored at the top."));
                 list.Add(Num("Throttle full at", Settings.ThrottleFullAt, 0.5f, 1f, 0.01f, Pct, "Pedal position that already counts as 100%."));
                 list.Add(Num("Brake deadzone", Settings.BrakeDeadzone, 0f, 0.3f, 0.01f, Pct, "Pedal travel ignored at the top."));
